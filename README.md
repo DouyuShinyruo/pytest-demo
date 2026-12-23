@@ -1,6 +1,6 @@
 # Pytest 自动化测试框架
 
-[![CI](https://github.com/DouyuShinyruo/pytest-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/DouyuShinyruo/pytest-demo/actions/workflows/ci.yml)
+[![CI](https://github.com/DouyuShinyruo/pytest-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/DouyuShinyruo/pytest-framework/actions/workflows/ci.yml)
 
 一个模块化的 Python 测试框架，覆盖 API 测试、Web UI 测试、金融协议测试、性能测试等多种场景。
 

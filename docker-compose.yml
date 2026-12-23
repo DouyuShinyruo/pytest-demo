@@ -4,6 +4,9 @@ services:
   api-mock:
     build: .
     command: python mock_services/api_mock.py
+    # 监听所有网卡，宿主机才能经 ports 映射访问
+    environment:
+      SERVICE_HOST: 0.0.0.0
     ports:
       - "5000:5000"
     healthcheck:
@@ -15,6 +18,8 @@ services:
   web-mock:
     build: .
     command: python mock_services/web_mock.py
+    environment:
+      SERVICE_HOST: 0.0.0.0
     ports:
       - "8080:8080"
     healthcheck:
@@ -26,6 +31,8 @@ services:
   step-gateway:
     build: .
     command: python mock_services/step_gateway_mock.py
+    environment:
+      SERVICE_HOST: 0.0.0.0
     ports:
       - "9000:9000"
 

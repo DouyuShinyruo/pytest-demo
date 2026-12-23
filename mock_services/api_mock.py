@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, request, jsonify
 
 app = Flask(__name__)
@@ -80,4 +82,7 @@ def reset():
 
 
 if __name__ == "__main__":
-    app.run(port=5000, debug=True, use_reloader=False)
+    # 监听地址由 start_service 经环境变量下发；直接运行脚本时用默认端口
+    host = os.environ.get("SERVICE_HOST", "127.0.0.1")
+    port = int(os.environ.get("SERVICE_PORT", 5000))
+    app.run(host=host, port=port, debug=True, use_reloader=False)

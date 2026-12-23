@@ -1,4 +1,5 @@
 """可靠地启动并等待本地服务，替代 sleep。"""
+import os
 import socket
 import subprocess
 import sys
@@ -79,7 +80,9 @@ def start_service(module, host, port, cwd=PROJECT_ROOT, timeout=10.0, interval=0
     Args:
         module: 可被 `python -m <module>` 执行的模块点路径，
                 如 "mock_services.api_mock"
-        host/port: 用于就绪探测的地址端口
+        host/port: 服务应监听的地址。经环境变量 SERVICE_HOST / SERVICE_PORT
+                下发给子进程（mock_services 下的服务均按此约定取值），
+                同时作为就绪探测的目标
         cwd: 进程工作目录，默认项目根
         timeout: 端口就绪等待总时长
         interval: 轮询间隔
@@ -94,6 +97,7 @@ def start_service(module, host, port, cwd=PROJECT_ROOT, timeout=10.0, interval=0
     proc = subprocess.Popen(
         [sys.executable, "-m", module],
         cwd=str(cwd),
+        env={**os.environ, "SERVICE_HOST": str(host), "SERVICE_PORT": str(port)},
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,

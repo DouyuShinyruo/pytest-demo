@@ -1,5 +1,7 @@
 # Pytest 自动化测试框架
 
+[![CI](https://github.com/DouyuShinyruo/pytest-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/DouyuShinyruo/pytest-demo/actions/workflows/ci.yml)
+
 一个模块化的 Python 测试框架，覆盖 API 测试、Web UI 测试、金融协议测试、性能测试等多种场景。
 
 ## 技术栈
@@ -15,7 +17,7 @@
 | 数据驱动 | PyYAML + pytest.mark.parametrize |
 | Mock 服务 | Flask |
 | 报告 | pytest-html / Allure |
-| CI/CD | Jenkins / GitLab CI |
+| CI/CD | GitHub Actions / Jenkins / GitLab CI |
 | 容器化 | Docker / docker-compose |
 
 ## 项目结构
@@ -86,6 +88,10 @@ pytest tests/ --alluredir=reports/allure-results
 allure serve reports/allure-results
 ```
 
+HTML 报告效果（54 条用例全部通过，含 API / Web / 协议 / BDD / 报表对比 / 性能门槛回归）：
+
+![pytest-html 测试报告](docs/pytest-html-report.png)
+
 ### 4. Docker 运行
 
 ```bash
@@ -117,13 +123,14 @@ locust -f tests/performance/locustfile.py --host=http://localhost:5000
 | BDD 场景 | API + Web | 5 |
 | 报表对比 | CSV 差异检测（单元 + 集成） | 9 |
 | 性能测试 | Locust 门槛回归 | 1 |
-| 工具库单元测试 | config/paths/process_utils/logger/data_loader/report_comparator | 16 |
-| **总计** | | **53** |
+| 工具库单元测试 | config/paths/process_utils/logger/data_loader/report_comparator | 17 |
+| **总计** | | **54** |
 
 ## CI/CD
 
-项目同时支持 Jenkins 和 GitLab CI：
+项目同时支持 GitHub Actions、Jenkins 和 GitLab CI：
 
+- **GitHub Actions**：使用 `.github/workflows/ci.yml`，在 push 到 `main` 和所有 Pull Request 上触发。流程为：安装依赖 → 安装 Chromium → 执行与下面「快速开始」一致的完整测试套件（API / Web / STEP 协议 / BDD / 报表对比 / Locust 性能门槛回归，Python 3.12），最后把 `reports/` 下的 HTML 报告、JUnit XML、覆盖率报告和 Allure 结果作为 artifact 上传。所有被测服务均由 conftest 自动拉起本地 mock，不依赖外部服务，因此性能门槛回归也在 CI 中完整执行。
 - **Jenkins**：使用 `Jenkinsfile`，发布 HTML、JUnit 报告并生成 Allure 静态报告
 - **GitLab CI**：使用 `.gitlab-ci.yml`，支持缓存、artifact 归档与 Allure 报告生成
 

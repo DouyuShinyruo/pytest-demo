@@ -1,4 +1,5 @@
 # mock_services/step_gateway_mock.py
+import os
 import socket
 import threading
 import json
@@ -123,4 +124,7 @@ def run_gateway(host="localhost", port=9000):
 
 
 if __name__ == "__main__":
-    run_gateway()
+    # 监听地址由 start_service 经环境变量下发；直接运行脚本时用默认端口
+    host = os.environ.get("SERVICE_HOST", "localhost")
+    port = int(os.environ.get("SERVICE_PORT", 9000))
+    run_gateway(host, port)

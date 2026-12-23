@@ -1,6 +1,7 @@
 import socket
 import threading
 import pytest
+import requests
 from common.process_utils import wait_for_port, start_service
 
 
@@ -82,30 +83,37 @@ def _grab_free_port(host="127.0.0.1"):
     return port
 
 
+def test_start_service_passes_port_to_service():
+    """start_service 会把 host/port 下发给服务：服务在指定端口监听，而非脚本里的默认端口。
+
+    回归测试：此前 port 只用于探测、未下发给子进程，服务永远监听脚本里写死的
+    端口；在 Linux 上再次启动 api_mock 会因默认端口 5000 已被 session 级
+    mock_server 占用而立即退出（EADDRINUSE）。
+    """
+    port = _grab_free_port()
+    assert port != 5000
+    proc = start_service("mock_services.api_mock", "127.0.0.1", port)
+    try:
+        resp = requests.get(f"http://127.0.0.1:{port}/api/users", timeout=5)
+        assert resp.status_code == 200
+        assert resp.json() == []   # 全新进程，内存库为空
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)
+
+
 def test_start_service_timeout_message_for_hanging_service():
-    """服务启动但未在探测端口就绪时，错误信息应为超时提示而非「退出」。
+    """服务启动后一直不监听探测端口时，错误信息应为超时提示而非「退出」。
 
     回归测试：修复 start_service 此前因 finally 块覆盖异常导致超时路径
     抛出误导性「立即退出」消息的问题。
 
-    防泄漏设计：dummy 监听 socket 表示「服务确实在别处起来了」，同时探测
-    另一个空闲端口（无人监听）→ wait_for_port 必然超时。start_service 在
-    超时路径上内部已 terminate 该进程，且 C1 已令 api_mock 为单进程
-    （use_reloader=False），故终止即彻底回收，不残留 reloader 子进程。
-    finally 确保 dummy 监听 socket 被关闭。
+    hanging_service 启动后只休眠、不监听任何端口，故 wait_for_port 必然超时。
+    start_service 在超时路径上内部已 terminate 该进程，不残留子进程。
     """
-    p_listen = _grab_free_port()
     p_probe = _grab_free_port()
-    stop = _start_listener("127.0.0.1", p_listen)
-    try:
-        # p_listen 上有 dummy 监听（表示服务已起），但探测 p_probe（空闲）
-        with pytest.raises(RuntimeError) as exc_info:
-            start_service(
-                "mock_services.api_mock", "127.0.0.1", p_probe, timeout=3.0
-            )
-        msg = str(exc_info.value)
-        assert "未在" in msg and "就绪" in msg   # 超时提示
-        assert "立即退出" not in msg              # 不能是误导性的「退出」消息
-    finally:
-        # 回收 dummy 监听 socket，杜绝本测试自身的资源占用。
-        stop()
+    with pytest.raises(RuntimeError) as exc_info:
+        start_service("tests.hanging_service", "127.0.0.1", p_probe, timeout=3.0)
+    msg = str(exc_info.value)
+    assert "未在" in msg and "就绪" in msg   # 超时提示
+    assert "立即退出" not in msg              # 不能是误导性的「退出」消息

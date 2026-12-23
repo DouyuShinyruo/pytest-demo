@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright browser
+        run: playwright install --with-deps chromium
+
+      - name: Run tests
+        # 与 README / GitLab CI / Jenkins 保持一致的完整套件：
+        # API / Web / STEP 协议 / BDD / 报表对比 / Locust 性能门槛回归。
+        # 所有被测服务（api_mock:5000、web_mock:8080、step_gateway:9000）
+        # 均由 conftest 自动拉起本地 mock，不依赖任何外部服务，
+        # 因此性能门槛回归（tests/performance）也在 CI 内完整执行。
+        run: |
+          mkdir -p reports
+          pytest tests/ step_defs/ -v \
+            --html=reports/report.html --self-contained-html \
+            --junitxml=reports/junit.xml \
+            --cov=common --cov-report=html:reports/coverage
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: reports/
